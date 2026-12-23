@@ -16,15 +16,24 @@ allNaughts chart = reverse $ inner chart 0 0 []
             inner ((True:cols):rows) x y squares = inner (cols:rows) (x + 1) y ((x,y):squares)
             inner ((_:cols):rows) x y squares = inner (cols:rows) (x + 1) y squares
 
-countSquares :: Chart -> (Int, Int) -> Int
-countSquares chart (x, y) = length $ filter (\(i,j) -> j == y && i > x && let diff = i - x in (and $ map (\(u,v) -> get chart u v) [(x,y),(x,y+diff),(x+diff,y+diff),(x+diff,y)])) $ allNaughts chart
+type CandidatePredicate = (Int, Int) -> (Int, Int) -> Bool
 
-countAllSquares :: Chart -> Int
-countAllSquares chart = sum $ map (countSquares chart) (allNaughts chart) 
+countSquares :: CandidatePredicate -> Chart -> (Int, Int) -> Int
+countSquares isCandidate chart (x, y) = length $ filter (\(i,j) -> (isCandidate (x, y) (i,j)) && let dx = i - x; dy = j - y in (and $ map (\(u,v) -> get chart u v) [(x,y),(x+dx,y+dy),(x+dx-dy,y+dy+dx),(x-dy,y+dx)])) $ allNaughts chart
+
+countAllSquares :: CandidatePredicate -> Chart -> Int
+countAllSquares pred chart = sum $ map (countSquares pred chart) (allNaughts chart) 
+
+isAlignedCandidate :: CandidatePredicate 
+isAlignedCandidate (x, y) (i, j) = j == y && i > x
+
+isRotatedCandidate :: CandidatePredicate 
+isRotatedCandidate (x, y) (i, j) = j >= y && i > x
+
 
 part :: Int -> Chart -> Int
-part 1 input = countAllSquares (parse input) 
-part 2 input = 0 
+part 1 input = countAllSquares isAlignedCandidate input 
+part 2 input = countAllSquares isRotatedCandidate input
 
 parse :: String -> Chart 
 parse input = [[x == '#' | x <- line] | line <- lines (trim input)]
