@@ -1,20 +1,16 @@
-import Data.List (findIndex)
+import Data.List (elemIndex, dropWhileEnd)
 import Data.Char (isSpace)
 import Data.Maybe (fromJust)
 
--- https://stackoverflow.com/a/6270337
--- thx!
 trim :: String -> String
-trim = f . f
-   where f = reverse . dropWhile isSpace
+trim = dropWhileEnd isSpace . dropWhile isSpace
 
 pattern :: String
-pattern = "roygbv" ++ pattern
+pattern = cycle "roygbv"
 
 waypoint :: String -> Char -> Maybe Int
-waypoint s c = findIndex (==c) s
+waypoint = flip elemIndex 
 
--- receives a program, a pattern, and an offset and returns the offset where it ended
 solve :: String -> String -> Maybe Int -> Maybe Int
 solve _ _ Nothing = Nothing
 solve "" _ offset = offset
