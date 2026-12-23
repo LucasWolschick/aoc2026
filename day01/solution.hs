@@ -5,10 +5,15 @@ import Data.Ord
 count :: Ord a => [a] -> [(a, Int)]
 count = Map.toList . Map.fromListWith (+) . map (\x -> (x, 1))
 
-part01 :: [Int] -> Int
-part01 input = let  sortedFrequencies = List.sortOn (Down . snd) (count input)
-                    top3 = take 3 $ map fst sortedFrequencies
-    in product top3 
+sortedHistogram :: Ord a => [a] -> [(a, Int)]
+sortedHistogram = List.sortOn (Down . snd) . count
+
+part :: Int -> [Int] -> Int
+part 1 input = product $ take 3 $ map fst $ sortedHistogram input
+part 2 input = product $ take 3 $ reverse $ map fst $ sortedHistogram input
 
 main :: IO ()
-main = interact (show . part01 . map read . words) 
+main = do 
+    input <- fmap (map read . words) getContents
+    putStrLn $ "Part 1: " ++ (show $ part 1 input)
+    putStrLn $ "Part 2: " ++ (show $ part 2 input)
