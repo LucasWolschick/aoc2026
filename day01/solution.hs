@@ -12,8 +12,11 @@ part :: Int -> [Int] -> Int
 part 1 input = product $ take 3 $ map fst $ sortedHistogram input
 part 2 input = product $ take 3 $ reverse $ map fst $ sortedHistogram input
 
+parse :: String -> [Int]
+parse = map read . words
+
 main :: IO ()
 main = do 
-    input <- fmap (map read . words) getContents
+    input <- fmap parse getContents
     putStrLn $ "Part 1: " ++ (show $ part 1 input)
     putStrLn $ "Part 2: " ++ (show $ part 2 input)
