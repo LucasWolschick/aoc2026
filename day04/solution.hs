@@ -1,5 +1,5 @@
 import Data.List (dropWhileEnd)
-import qualified Data.Map as Map
+import qualified Data.Map.Strict as Map
 import qualified Data.Set as Set
 
 trimBlanks :: String -> String
@@ -31,7 +31,7 @@ checkPatternWithLengthFits l word =
 
 part :: Int -> [String] -> Int
 part 1 input = sum $ map patternSize input 
-part 2 input = 0
+part 2 input = patternSize (foldr (++) "" input) 
 
 parse :: String -> [String] 
 parse = words 
