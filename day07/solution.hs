@@ -19,15 +19,59 @@ data LocationSpec
   | Halfway String String -- "<thing> is between <thing> and <thing>"
   deriving (Show)
 
+-- #########
+-- # part 1
+-- #
+
 solve :: [Spec] -> String -> Vector2
 solve input target =
-  let stuff = Map.fromList $ map (\x -> (thing x, x)) $ input
-      getLocation x = (location (stuff Map.! x))
+  let stuff = Map.fromList $ map (\x -> (thing x, location x)) input
+      getLocation x = stuff Map.! x
       f :: LocationSpec -> Vector2
       f (Absolute v) = v
-      f (RelativeTo v w) = v `addVector` (f (getLocation w))
-      f (Halfway a b) = (0.5 `mulVector` (f (getLocation a))) `addVector` (0.5 `mulVector` (f (getLocation b)))
+      f (RelativeTo v w) = v `addVector` f (getLocation w)
+      f (Halfway a b) = (0.5 `mulVector` f (getLocation a)) `addVector` (0.5 `mulVector` f (getLocation b))
    in f (getLocation target)
+
+-- #########
+-- # part 2
+-- #
+
+-- in part 2, not all places have anchors!
+-- there are a few entries which only appear on the right-hand side
+-- we assume that all specs are self-consistent, so it means that we'll need to handle these uncertainties
+-- until we can deduce what's their actual places on the board
+
+-- non-deterministic version of solve
+data Place
+  = Literal Vector2
+  | Variable String
+  | Sum Place Place
+  | Product Double Place
+  deriving (Show)
+
+solve' :: [Spec] -> String -> Place
+solve' input target =
+  let stuff = Map.fromList $ map (\x -> (thing x, location x)) input
+      query :: String -> Place
+      query key = case Map.lookup key stuff of
+        Just place -> compile place
+        Nothing -> Variable key
+
+      compile :: LocationSpec -> Place
+      compile (Absolute v) = Literal v
+      compile (RelativeTo d ref) = Sum (Literal d) (query ref)
+      compile (Halfway a b) = Product 0.5 (Sum (query a) (query b))
+
+      simplify :: Place -> Place
+      simplify s@(Sum a b) = case (simplify a, simplify b) of
+        (Literal a, Literal b) -> Literal (addVector a b)
+        _ -> s
+      simplify m@(Product k v) = case simplify v of
+        Literal a -> Literal (mulVector k a)
+        _ -> m
+      simplify p = p
+   in simplify $ query target
 
 -- #########
 -- # parsing
@@ -36,7 +80,7 @@ solve input target =
 parseRule :: String -> Spec
 parseRule src =
   let (thing, src') = splitOnSpace src
-      (src'') = eatIs src'
+      src'' = eatIs src'
       location = parseLocation src''
    in Spec {thing = thing, location = location}
 
@@ -80,12 +124,14 @@ parseHalfway src =
 parse :: String -> [Spec]
 parse = map parseRule . lines
 
-part :: Int -> [Spec] -> Vector2
-part 1 input = solve input "SHOVEL"
-part 2 _ = Vector2 0 0
+part1 :: [Spec] -> Vector2
+part1 input = solve input "SHOVEL"
+
+part2 :: [Spec] -> Place
+part2 input = solve' input "X"
 
 main :: IO ()
 main = do
   input <- fmap parse getContents
-  putStrLn $ "Part 1: " ++ (show $ part 1 input)
-  putStrLn $ "Part 2: " ++ (show $ part 2 input)
+  putStrLn $ "Part 1: " ++ show (part1 input)
+  putStrLn $ "Part 2: " ++ show (part2 input)
